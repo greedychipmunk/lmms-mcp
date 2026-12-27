@@ -60,4 +60,5 @@ gatsby-source-contentful-config.js
 gatsby-source-wordpress-config.js
 gatsby-source-drupal-config.js
 gatsby-source-strapi-config.js
-gatsby-source-filesystem-config.js
+gatsby-source-filesystem-config.js.venv/
+__pycache__/
