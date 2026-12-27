@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { createMcpServer, StdioServerTransport } = require('@modelcontextprotocol/sdk');
+const { createMcpServer, StdioServerTransport } = require('@modelcontextprotocol/sdk/dist/index.js');
 const xml2js = require('xml2js');
 
 // MCP server setup
