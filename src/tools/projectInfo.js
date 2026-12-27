@@ -1,55 +1,37 @@
-const fs = require('fs');
-const path = require('path');
-const { createMcpServer, StdioServerTransport } = require('@modelcontextprotocol/sdk/dist/index.js');
-const xml2js = require('xml2js');
+import { readFileSync } from "node:fs";
+import { parseStringPromise } from "xml2js";
 
-// MCP server setup
-const server = createMcpServer();
-const transport = new StdioServerTransport();
-server.addTransport(transport);
+const TRACK_TYPES = { 0: "instrument", 1: "beat/bassline", 2: "sample", 5: "midi", 6: "automation" };
 
-// Register the project_info tool
-server.registerTool('project_info', (context, args) => {
-  const filePath = args.filePath;
-  
-  // Parse the XML file
-  const parser = new xml2js.Parser();
-  const xml = fs.readFileSync(filePath, 'utf-8');
-  parser.parseString(xml, (err, result) => {
-    if (err) {
-      return {
-        result: {
-          status: 'error',
-          message: `Error parsing XML file: ${err.message}`
-        }
-      };
+export async function projectInfo({ path }) {
+  const xml = readFileSync(path, "utf8");
+  const doc = await parseStringPromise(xml, { explicitArray: true });
+  const project = doc["lmms-project"];
+  if (!project) throw new Error("not an LMMS project file (missing lmms-project root)");
+  const head = project.head?.[0]?.$ ?? {};
+  const containers = project.song?.[0]?.trackcontainer ?? [];
+  const tracks = [];
+  for (const c of containers) {
+    for (const t of c.track ?? []) {
+      const meta = t.$ ?? {};
+      const instrumentEl = t.instrumenttrack?.[0]?.instrument?.[0]?.$;
+      tracks.push({
+        name: meta.name ?? "",
+        type: TRACK_TYPES[meta.type] ?? `type-${meta.type ?? "?"}`,
+        muted: meta.muted === "1",
+        solo: meta.solo === "1",
+        instrument: instrumentEl?.name ?? null,
+      });
     }
-
-    // Extract track information
-    const tracks = [];
-    const trackContainers = result['lmms-project']['song']['trackcontainer'];
-    for (const container of trackContainers) {
-      const tracksInContainer = container['track'];
-      for (const track of tracksInContainer) {
-        tracks.push({
-          name: track.$.name,
-          type: track.$.type,
-          muted: track.$.muted === '1',
-          solo: track.$.solo === '1'
-        });
-      }
-    }
-
-    return {
-      result: {
-        status: 'success',
-        message: `Parsed ${tracks.length} tracks`,
-        tracks: tracks
-      }
-    };
-  });
-});
-
-// Start the server
-transport.start();
-console.log('MCP server started');
+  }
+  return {
+    path,
+    type: project.$?.type ?? "song",
+    creator: project.$?.creator ?? null,
+    bpm: head.bpm ? Number(head.bpm) : null,
+    mastervol: head.mastervol ? Number(head.mastervol) : null,
+    timesig: head.timesig_numerator ? `${head.timesig_numerator}/${head.timesig_denominator}` : null,
+    trackCount: tracks.length,
+    tracks,
+  };
+}
