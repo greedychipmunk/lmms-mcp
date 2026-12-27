@@ -1,0 +1,13 @@
+[project]
+name = "lmms-mcp"
+version = "0.2.0"
+description = "MCP server exposing LMMS music creation features"
+requires-python = ">=3.12"
+dependencies = ["mcp>=2.0.0"]
+
+[project.scripts]
+lmms-mcp = "lmms_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
