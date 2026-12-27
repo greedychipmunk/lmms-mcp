@@ -14,6 +14,13 @@ from .parser import load_project, parse_project
 from .builder import create_minimal_project
 from .editor import ProjectEditor
 from .renderer import render_project, find_lmms_executable
+from .instruments import (
+    list_instruments as _list_instruments,
+    list_drum_kits as _list_drum_kits,
+    list_samples as _list_samples,
+    get_instrument as _get_instrument,
+    get_drum_sample_path as _get_drum_sample_path,
+)
 
 server = MCPServer(name="lmms-mcp", version="0.2.0")
 
@@ -362,6 +369,107 @@ def check_render_capability() -> dict:
         "available": lmms_path is not None,
         "lmms_path": lmms_path,
         "message": "LMMS found. Rendering is available." if lmms_path else "LMMS not found. Install LMMS to enable rendering.",
+    }
+
+
+# ── Instruments and Samples ──────────────────────────────────────────
+
+@server.tool()
+def list_available_instruments() -> dict:
+    """List all available LMMS instruments.
+
+    Returns:
+        Dictionary with list of instruments and their metadata
+    """
+    instruments = _list_instruments()
+    return {
+        "count": len(instruments),
+        "instruments": instruments,
+    }
+
+
+@server.tool()
+def get_instrument_info(name: str) -> dict:
+    """Get detailed information about a specific instrument.
+
+    Args:
+        name: Instrument name (e.g., 'tripleoscillator', 'audiofileprocessor')
+
+    Returns:
+        Dictionary with instrument details and parameters
+    """
+    inst = _get_instrument(name)
+    if not inst:
+        return {
+            "found": False,
+            "error": f"Instrument '{name}' not found",
+        }
+
+    return {
+        "found": True,
+        "name": inst.name,
+        "display_name": inst.display_name,
+        "category": inst.category,
+        "description": inst.description,
+        "params": inst.params,
+    }
+
+
+@server.tool()
+def list_drum_kits() -> dict:
+    """List available drum kits and their samples.
+
+    Returns:
+        Dictionary with drum kits and available samples
+    """
+    kits = _list_drum_kits()
+    return {
+        "count": len(kits),
+        "drum_kits": kits,
+    }
+
+
+@server.tool()
+def list_audio_samples(category: str | None = None) -> dict:
+    """List available audio samples.
+
+    Args:
+        category: Optional category filter (e.g., 'latin', 'instruments', 'stringsnpads')
+
+    Returns:
+        Dictionary with list of samples
+    """
+    samples = _list_samples(category)
+    return {
+        "count": len(samples),
+        "category": category,
+        "samples": samples,
+    }
+
+
+@server.tool()
+def get_drum_sample(kit_name: str, sample_name: str) -> dict:
+    """Get the path to a specific drum sample.
+
+    Args:
+        kit_name: Drum kit name (e.g., 'tr808', 'tr909', 'cr78')
+        sample_name: Sample name (e.g., 'Kick', 'Snare', 'Clave')
+
+    Returns:
+        Dictionary with sample path if found
+    """
+    sample_path = _get_drum_sample_path(kit_name, sample_name)
+    if not sample_path:
+        return {
+            "found": False,
+            "error": f"Sample '{sample_name}' not found in kit '{kit_name}'",
+        }
+
+    return {
+        "found": True,
+        "kit": kit_name,
+        "sample": sample_name,
+        "path": sample_path,
     }
 
 
