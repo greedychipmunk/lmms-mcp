@@ -51,8 +51,8 @@ def create_minimal_project(
     })
 
     # Add tracks
-    for track_def in tracks:
-        track_el = _build_track(track_def, container.index(container[0]) if len(container) > 0 else 0)
+    for idx, track_def in enumerate(tracks):
+        track_el = _build_track(track_def, idx)
         container.append(track_el)
 
     # FX mixer (master channel)
