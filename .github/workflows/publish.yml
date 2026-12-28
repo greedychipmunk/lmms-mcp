@@ -1,0 +1,66 @@
+name: Publish to PyPI
+
+# Publishes to PyPI using trusted publishing (OIDC) — no API tokens stored.
+#
+# Prerequisite (one-time, on pypi.org): configure a *pending trusted publisher*
+# for this project — Account Settings → Publishing:
+#   PyPI Project Name:  lmms-mcp
+#   Owner:              greedychipmunk
+#   Workflow name:      publish.yml
+#   Environment:        (leave blank)
+#
+# The first successful run creates the project on PyPI automatically.
+# Trigger with a version tag (e.g. `git tag v0.2.0 && git push origin v0.2.0`)
+# or manually via the Actions tab → Publish to PyPI → Run workflow.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Run tests
+        run: |
+          uv sync --frozen
+          uv run --frozen python test/smoke.py
+          uv run --frozen python test/instruments.py
+          uv run --frozen python test/integration.py
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # REQUIRED: OIDC token for PyPI trusted publishing
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@v1.14.3
