@@ -4,7 +4,7 @@
 
 - The official Python `mcp` package is 2.x, where FastMCP was **renamed**: use `from mcp.server.mcpserver import MCPServer`. The v1 import `from mcp.server.fastmcp import FastMCP` raises ModuleNotFoundError.
 - Working pattern (verified with mcp 2.4.1): `server = MCPServer(name="lmms-mcp", version="0.2.0")`; tools are `@server.tool()`-decorated functions with type hints; `server.run()` defaults to stdio; a dict return value arrives at the client as `content[0].text` containing JSON.
-- System pip may be PEP 668 externally-managed — use a virtual environment (e.g. `python3.12 -m venv .venv` or `uv venv .venv`).
+- System pip may be PEP 668 externally-managed — use `uv` (`uv sync`, `uv run python ...`, `uv tool install .`); the repo ships a committed `uv.lock` and CI runs `uv sync --frozen`. Classic `python3.12 -m venv .venv` still works.
 - Minimal valid `.mmp`: `lmms-project` root (type="song" version="1.0") + `head` (bpm, mastervol, timesig) + `song`/`trackcontainer` + `fxmixer`. LMMS loads this but **refuses to render** ("project is empty").
 - Minimal **renderable** project: an instrument track (`type="0"`) containing an `instrumenttrack` (with `<instrument name="..."/>`) plus a pattern (`type="1"`, len, steps, pos) containing at least one `note` (key, vol, len, pos). Verified: renders a WAV via `lmms -r`.
 - Headless render: `lmms -r file.mmp -o out.wav` works without a GUI or audio device.

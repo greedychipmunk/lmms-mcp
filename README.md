@@ -34,64 +34,102 @@ An MCP server that gives AI agents full control of [LMMS](https://github.com/LMM
 | Catalog | `list_audio_samples` | Browse the bundled sample library |
 | Catalog | `get_drum_sample` | Locate a specific drum sample |
 
-## Quick start
+## Setup
+
+### Just ask your agent
+
+Any MCP-capable agent (Claude Code, Cursor, Letta Code, …) can install and configure this server for you. Paste this into your agent:
+
+> Set up the lmms-mcp MCP server for me. If `uv` isn't installed yet, install it first (`curl -LsSf https://astral.sh/uv/install.sh | sh`). Then run `uv tool install git+https://github.com/greedychipmunk/lmms-mcp.git` and register the resulting `lmms-mcp` command as an MCP server (stdio, no args) in my client. Verify it works by listing the server's tools — there should be 13, including `create_project` — and then tell me what I can ask you to do next.
+
+### Manual setup
+
+Prefer to run it yourself? One command installs a global `lmms-mcp` executable in an isolated environment — no clone, no venv, no pip:
+
+```bash
+uv tool install git+https://github.com/greedychipmunk/lmms-mcp.git
+```
+
+([uv](https://docs.astral.sh/uv/) is a fast Python package manager — install it with the curl command above, or with `pipx install uv`.)
+
+Working from a clone instead (handy for development)? `uv run` creates and syncs the environment on the fly — no manual venv step:
+
+```bash
+git clone https://github.com/greedychipmunk/lmms-mcp.git
+cd lmms-mcp
+uv run lmms-mcp
+```
+
+No `uv`? The classic fallback still works:
 
 ```bash
 git clone https://github.com/greedychipmunk/lmms-mcp.git
 cd lmms-mcp
 python3.12 -m venv .venv
 .venv/bin/pip install -e .
-```
-
-Run the server manually:
-
-```bash
-.venv/bin/python -m lmms_mcp.server
-# or, after an editable install:
-lmms-mcp
+.venv/bin/lmms-mcp
 ```
 
 ## MCP client configuration
+
+Installed with `uv tool install`? Point your client at the global command:
 
 ```json
 {
   "mcpServers": {
     "lmms": {
-      "command": "/absolute/path/to/lmms-mcp/.venv/bin/python",
-      "args": ["-m", "lmms_mcp.server"]
+      "command": "lmms-mcp",
+      "args": []
     }
   }
 }
 ```
 
-After an editable install you can use the `lmms-mcp` entry point directly as the command.
+Running from a clone? Use `uv run --project`:
 
-## Example
-
-```python
-# Create a four-on-the-floor kick pattern and render it
-create_project(
-    path="/tmp/mybeat.mmp",
-    bpm=120,
-    tracks=[{
-        "name": "Kick",
-        "instrument": "audiofileprocessor",
-        "instrument_params": {"src": "drumsynth/tr808/Kick.ds"},
-        "patterns": [{
-            "name": "Beat",
-            "pos": 0,
-            "notes": [{"key": 36, "vol": 120, "pos": i * 48, "len": 6} for i in range(4)]
-        }]
-    }]
-)
-render_to_audio(project_path="/tmp/mybeat.mmp", output_path="/tmp/mybeat.wav")
+```json
+{
+  "mcpServers": {
+    "lmms": {
+      "command": "uv",
+      "args": ["run", "--project", "/absolute/path/to/lmms-mcp", "lmms-mcp"]
+    }
+  }
+}
 ```
 
-A complete, runnable workflow (drums + bass, create → inspect → render) lives in [`examples/create_beat.py`](examples/create_beat.py).
+This `mcpServers` format is what Claude Desktop, Cursor, Windsurf, and most other MCP clients read. If a GUI client can't find `uv` or `lmms-mcp` on its PATH, substitute the absolute path (`which uv`, `which lmms-mcp`).
+
+## Example — just talk to it
+
+```text
+You:    Create an LMMS project called "chip-tune" at 140 BPM — kick on every
+        beat, snare on 2 and 4, hi-hats on eighth notes.
+
+Agent:  [create_project] Done — saved to /tmp/chip-tune.mmp with 3 tracks
+        (Kick, Snare, Hats). Want me to add a bassline, or render it?
+
+You:    Yes — a plucky bassline, then render it to WAV.
+
+Agent:  [edit_project] [render_to_audio]
+        Rendered /tmp/chip-tune.wav — 8.2 seconds, 1.4 MB.
+```
+
+Other things you can say:
+
+| You say | Tool used |
+|---------|-----------|
+| "What drum kits ship with LMMS?" | `list_drum_kits` |
+| "Show me the tracks and patterns in /tmp/chip-tune.mmp" | `project_tracks` |
+| "What parameters does the SID instrument have?" | `get_instrument_info` |
+| "Can this machine render audio headlessly?" | `check_render_capability` |
+
+A scripted version of the workflow above lives in [`examples/create_beat.py`](examples/create_beat.py).
 
 ## Requirements
 
-- Python 3.12+
+- Python 3.12+ — `uv` can download and manage it for you
+- [uv](https://docs.astral.sh/uv/) — recommended; every setup path above uses it
 - [LMMS](https://lmms.io) 1.2+ — optional; only needed for rendering and the bundled sample/drum-kit catalog
 
 LMMS is detected at `/usr/bin/lmms`, `/usr/local/bin/lmms`, or anywhere on `PATH`. Use `check_render_capability` to verify.
@@ -99,7 +137,7 @@ LMMS is detected at `/usr/bin/lmms`, `/usr/local/bin/lmms`, or anywhere on `PATH
 ## Development
 
 ```bash
-./run_tests.sh   # smoke, catalog, integration, and example tests
+./run_tests.sh   # smoke, catalog, integration, and example tests (uses uv when available)
 ```
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the full API reference and LMMS XML structure notes, and [AGENTS.md](AGENTS.md) for contributor/agent guidance.

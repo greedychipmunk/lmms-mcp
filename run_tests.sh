@@ -1,37 +1,40 @@
 #!/bin/bash
 # Run all tests for lmms-mcp
 #
-# Uses the active Python interpreter. If a .venv exists in the repo root,
-# prefer it; otherwise fall back to whatever python3 is on PATH.
+# Prefers uv (creates/syncs the project environment from the committed
+# uv.lock automatically); falls back to a .venv in the repo root, then to
+# python3 on PATH.
 
 set -e
 
 cd "$(dirname "$0")"
 
-if [ -x ".venv/bin/python" ]; then
-    PYTHON=".venv/bin/python"
+if command -v uv >/dev/null 2>&1; then
+    PY=(uv run python)
+elif [ -x ".venv/bin/python" ]; then
+    PY=(.venv/bin/python)
 else
-    PYTHON="${PYTHON:-python3}"
+    PY=("${PYTHON:-python3}")
 fi
 
 echo "=== LMMS MCP Server - Test Suite ==="
-echo "Using: $PYTHON"
+echo "Using: ${PY[*]}"
 echo ""
 
 echo "--- Smoke Test ---"
-"$PYTHON" test/smoke.py
+"${PY[@]}" test/smoke.py
 echo ""
 
 echo "--- Instrument Test ---"
-"$PYTHON" test/instruments.py
+"${PY[@]}" test/instruments.py
 echo ""
 
 echo "--- Integration Test ---"
-"$PYTHON" test/integration.py
+"${PY[@]}" test/integration.py
 echo ""
 
 echo "--- Example: Create Beat ---"
-"$PYTHON" examples/create_beat.py
+"${PY[@]}" examples/create_beat.py
 echo ""
 
 echo "=== All Tests Passed ==="

@@ -11,15 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: "3.12"
+          enable-cache: true
 
-      - name: Install dependencies
-        run: pip install -e .
+      - name: Sync dependencies from committed lockfile
+        run: uv sync --frozen
 
       - name: Run tests
         run: |
-          python test/smoke.py
-          python test/instruments.py
-          python test/integration.py
+          uv run --frozen python test/smoke.py
+          uv run --frozen python test/instruments.py
+          uv run --frozen python test/integration.py
