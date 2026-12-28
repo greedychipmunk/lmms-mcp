@@ -1,13 +1,20 @@
 [project]
 name = "lmms-mcp"
 version = "0.2.0"
-description = "MCP server exposing LMMS music creation features"
+description = "MCP server that gives AI agents full control of LMMS"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
+keywords = ["mcp", "lmms", "daw", "music-production", "ai-agents", "audio"]
 dependencies = ["mcp>=2.0.0"]
 
 [project.scripts]
 lmms-mcp = "lmms_mcp.server:main"
 
+[project.urls]
+Homepage = "https://github.com/greedychipmunk/lmms-mcp"
+Issues = "https://github.com/greedychipmunk/lmms-mcp/issues"
+
 [build-system]
-requires = ["setuptools>=68.0"]
-build-backend = "setuptools.backends._legacy:_Backend"
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

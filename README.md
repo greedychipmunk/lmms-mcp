@@ -1,174 +1,113 @@
 # lmms-mcp
 
-An MCP (Model Context Protocol) server that exposes [LMMS](https://github.com/LMMS/lmms) music creation features to AI clients over stdio.
+[![CI](https://github.com/greedychipmunk/lmms-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/greedychipmunk/lmms-mcp/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+[![MCP](https://img.shields.io/badge/MCP-2.x-8A2BE2.svg)](https://modelcontextprotocol.io)
+[![LMMS](https://img.shields.io/badge/LMMS-1.2%2B-orange.svg)](https://lmms.io)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+An MCP server that gives AI agents full control of [LMMS](https://github.com/LMMS/lmms) — create, inspect, edit, and render music projects over the Model Context Protocol (stdio transport).
 
 ## Features
 
-- **Project Creation**: Create minimal or renderable LMMS projects with instruments and patterns
-- **Project Inspection**: Parse and query detailed project information, tracks, patterns, and notes
-- **Project Editing**: Modify existing projects (tempo, volume, time signature, add/remove tracks, add notes)
-- **Audio Rendering**: Render projects to WAV files using LMMS CLI
-- **Instrument Catalog**: Browse available instruments, drum kits, and audio samples
+- **Project creation** — build LMMS projects programmatically, with instrument tracks, patterns, and notes
+- **Project inspection** — query metadata, tracks, patterns, and note-level detail
+- **Project editing** — batch operations: tempo, volume, time signature, tracks, and notes
+- **Audio rendering** — headless WAV rendering via the LMMS CLI (no GUI or audio device required)
+- **Instrument & sample catalog** — browse built-in instruments, drum kits, and the bundled sample library
 
-## Quick Start
+## Tools
+
+| Category | Tool | Description |
+|----------|------|-------------|
+| Creation | `create_project` | Create a minimal valid LMMS `.mmp` project |
+| Creation | `create_renderable_project` | Create a project with notes, ready to render |
+| Inspection | `project_info` | Project metadata, tempo, and track summary |
+| Inspection | `project_tracks` | All tracks with instruments and patterns |
+| Inspection | `project_patterns` | Pattern and note-level detail |
+| Editing | `edit_project` | Batch operations (BPM, volume, time signature, tracks, notes) |
+| Rendering | `render_to_audio` | Render a project to WAV via the LMMS CLI |
+| Rendering | `check_render_capability` | Check whether LMMS is available for rendering |
+| Catalog | `list_available_instruments` | List built-in instruments |
+| Catalog | `get_instrument_info` | Instrument parameters and metadata |
+| Catalog | `list_drum_kits` | Available drum kits (TR-808, TR-909, CR-78) |
+| Catalog | `list_audio_samples` | Browse the bundled sample library |
+| Catalog | `get_drum_sample` | Locate a specific drum sample |
+
+## Quick start
 
 ```bash
-# Setup
-~/.local/bin/uv venv .venv
-~/.local/bin/uv pip install --python .venv/bin/python mcp
-
-# Run all tests
-./run_tests.sh
-
-# Run the server
-.venv/bin/python -m lmms_mcp.server
-
-# Try the example
-.venv/bin/python examples/create_beat.py
+git clone https://github.com/greedychipmunk/lmms-mcp.git
+cd lmms-mcp
+python3.12 -m venv .venv
+.venv/bin/pip install -e .
 ```
 
-## MCP Client Configuration
+Run the server manually:
+
+```bash
+.venv/bin/python -m lmms_mcp.server
+# or, after an editable install:
+lmms-mcp
+```
+
+## MCP client configuration
 
 ```json
 {
   "mcpServers": {
     "lmms": {
-      "command": "/path/to/lmms-mcp/.venv/bin/python",
-      "args": ["/path/to/lmms-mcp", "-m", "lmms_mcp.server"]
+      "command": "/absolute/path/to/lmms-mcp/.venv/bin/python",
+      "args": ["-m", "lmms_mcp.server"]
     }
   }
 }
 ```
 
-## Available Tools (13 total)
+After an editable install you can use the `lmms-mcp` entry point directly as the command.
 
-### Project Creation
-- `create_project` - Create minimal valid LMPS project
-- `create_renderable_project` - Create project with notes for rendering
-
-### Project Information
-- `project_info` - Get project metadata and track info
-- `project_tracks` - Query tracks with instruments and patterns
-- `project_patterns` - Extract pattern and note details
-
-### Project Editing
-- `edit_project` - Batch operations (BPM, volume, tracks, notes)
-
-### Rendering
-- `render_to_audio` - Render to WAV via LMMS CLI
-- `check_render_capability` - Check if rendering is available
-
-### Instruments & Samples
-- `list_available_instruments` - Browse all instruments
-- `get_instrument_info` - Get instrument parameters
-- `list_drum_kits` - Browse drum kits (TR-808, TR-909, CR-78)
-- `list_audio_samples` - Browse sample library
-- `get_drum_sample` - Locate specific drum samples
-
-## Documentation
-
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** - Complete API reference, data structures, and LMMS XML format
-- **[AGENTS.md](AGENTS.md)** - Development notes and verified facts
-- **[examples/create_beat.py](examples/create_beat.py)** - Full workflow example
-
-## Testing
-
-```bash
-# Run all tests
-./run_tests.sh
-
-# Individual tests
-.venv/bin/python test/smoke.py          # All 13 tools
-.venv/bin/python test/integration.py    # Create → edit → render
-.venv/bin/python test/instruments.py    # Instrument catalog
-```
-
-## Environment Requirements
-
-- Python 3.12+
-- LMMS 1.2.2+ (optional, for rendering)
-- The `mcp` package (2.x)
-
-### LMMS Setup
-
-LMMS should be installed at one of these locations:
-- `/usr/bin/lmms`
-- `/usr/local/bin/lmms`
-- Available in PATH
-
-## Example Workflow
+## Example
 
 ```python
-# Create a project with drums and bass
-result = create_project(
+# Create a four-on-the-floor kick pattern and render it
+create_project(
     path="/tmp/mybeat.mmp",
     bpm=120,
-    tracks=[
-        {
-            "name": "Kick",
-            "instrument": "audiofileprocessor",
-            "instrument_params": {"src": "drumsynth/tr808/Kick.ds"},
-            "patterns": [{
-                "name": "Beat",
-                "pos": 0,
-                "notes": [
-                    {"key": 36, "vol": 120, "pos": 0, "len": 6},
-                    {"key": 36, "vol": 100, "pos": 48, "len": 6}
-                ]
-            }]
-        }
-    ]
+    tracks=[{
+        "name": "Kick",
+        "instrument": "audiofileprocessor",
+        "instrument_params": {"src": "drumsynth/tr808/Kick.ds"},
+        "patterns": [{
+            "name": "Beat",
+            "pos": 0,
+            "notes": [{"key": 36, "vol": 120, "pos": i * 48, "len": 6} for i in range(4)]
+        }]
+    }]
 )
-
-# Render to audio
-render_to_audio(
-    project_path="/tmp/mybeat.mmp",
-    output_path="/tmp/mybeat.wav"
-)
+render_to_audio(project_path="/tmp/mybeat.mmp", output_path="/tmp/mybeat.wav")
 ```
 
-See [examples/create_beat.py](examples/create_beat.py) for a complete example.
+A complete, runnable workflow (drums + bass, create → inspect → render) lives in [`examples/create_beat.py`](examples/create_beat.py).
 
-## Performance
+## Requirements
 
-- Project creation: <100ms
-- Project parsing: <50ms
-- Rendering: ~5 seconds for 4-bar beat
-- Server startup: <500ms
+- Python 3.12+
+- [LMMS](https://lmms.io) 1.2+ — optional; only needed for rendering and the bundled sample/drum-kit catalog
 
-## Architecture
+LMMS is detected at `/usr/bin/lmms`, `/usr/local/bin/lmms`, or anywhere on `PATH`. Use `check_render_capability` to verify.
 
-```
-lmms_mcp/
-├── server.py       # MCP server with 13 tools
-├── parser.py       # Parse LMMS XML → Python dataclasses
-├── builder.py      # Generate LMMS XML from Python
-├── editor.py       # Modify existing projects
-├── renderer.py     # Wrap LMMS CLI
-└── instruments.py  # Instrument/sample catalog
+## Development
+
+```bash
+./run_tests.sh   # smoke, catalog, integration, and example tests
 ```
 
-## References
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full API reference and LMMS XML structure notes, and [AGENTS.md](AGENTS.md) for contributor/agent guidance.
 
-- LMMS Project Files: `/usr/share/lmms/projects/` (templates, demos, tutorials)
-- LMMS Documentation: https://lmms.io/documentation/
-- MCP Protocol: https://modelcontextprotocol.io/
+## Disclaimer
+
+This project is not affiliated with or endorsed by the LMMS project. LMMS is a trademark of its respective owners.
 
 ## License
 
-MIT
-
-## Roadmap
-
-- [x] Project creation with instruments and patterns
-- [x] Project inspection (tracks, patterns, notes)
-- [x] Project editing (BPM, volume, tracks, notes)
-- [x] Audio rendering via LMMS CLI
-- [x] Instrument and sample catalog
-- [ ] Sample track support
-- [ ] Beat/bassline pattern editing
-- [ ] FX chain manipulation
-- [ ] Automation track editing
-- [ ] MIDI file import/export
-- [ ] Preset management
-- [ ] Batch rendering
+[MIT](LICENSE)

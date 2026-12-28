@@ -1,14 +1,16 @@
 """Smoke test: drive the server over stdio with JSON-RPC and exercise all tools."""
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = Path("/tmp/lmms-mcp-smoke.mmp")
 
 child = subprocess.Popen(
-    [str(ROOT / ".venv/bin/python"), "-m", "lmms_mcp.server"],
+    [sys.executable, "-m", "lmms_mcp.server"],
     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+    cwd=str(ROOT),
 )
 
 

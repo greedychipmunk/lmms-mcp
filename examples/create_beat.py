@@ -19,8 +19,9 @@ OUTPUT = Path("/tmp/lmms-example-beat.wav")
 
 # Start server
 child = subprocess.Popen(
-    [str(ROOT / ".venv/bin/python"), "-m", "lmms_mcp.server"],
+    [sys.executable, "-m", "lmms_mcp.server"],
     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+    cwd=str(ROOT),
 )
 
 
