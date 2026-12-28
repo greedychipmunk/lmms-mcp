@@ -40,17 +40,19 @@ An MCP server that gives AI agents full control of [LMMS](https://github.com/LMM
 
 Any MCP-capable agent (Claude Code, Cursor, Letta Code, …) can install and configure this server for you. Paste this into your agent:
 
-> Set up the lmms-mcp MCP server for me. If `uv` isn't installed yet, install it first (`curl -LsSf https://astral.sh/uv/install.sh | sh`). Then run `uv tool install git+https://github.com/greedychipmunk/lmms-mcp.git` and register the resulting `lmms-mcp` command as an MCP server (stdio, no args) in my client. Verify it works by listing the server's tools — there should be 13, including `create_project` — and then tell me what I can ask you to do next.
+> Set up the lmms-mcp MCP server for me. If `uv` isn't installed yet, install it first (`curl -LsSf https://astral.sh/uv/install.sh | sh`). Then run `uv tool install lmms-mcp` and register the resulting `lmms-mcp` command as an MCP server (stdio, no args) in my client. Verify it works by listing the server's tools — there should be 13, including `create_project` — and then tell me what I can ask you to do next.
 
 ### Manual setup
 
-Prefer to run it yourself? One command installs a global `lmms-mcp` executable in an isolated environment — no clone, no venv, no pip:
+Prefer to run it yourself? One command installs a global `lmms-mcp` executable from PyPI in an isolated environment — no clone, no venv, no pip:
 
 ```bash
-uv tool install git+https://github.com/greedychipmunk/lmms-mcp.git
+uv tool install lmms-mcp
 ```
 
 ([uv](https://docs.astral.sh/uv/) is a fast Python package manager — install it with the curl command above, or with `pipx install uv`.)
+
+Prefer no persistent install? MCP clients that support [`uvx`](https://docs.astral.sh/uv/#uvx) can launch the server on demand — see the client configuration below.
 
 Working from a clone instead (handy for development)? `uv run` creates and syncs the environment on the fly — no manual venv step:
 
@@ -71,6 +73,19 @@ python3.12 -m venv .venv
 ```
 
 ## MCP client configuration
+
+Using [`uvx`](https://docs.astral.sh/uv/#uvx)? Your client can launch the server on demand — no install step at all:
+
+```json
+{
+  "mcpServers": {
+    "lmms": {
+      "command": "uvx",
+      "args": ["lmms-mcp"]
+    }
+  }
+}
+```
 
 Installed with `uv tool install`? Point your client at the global command:
 

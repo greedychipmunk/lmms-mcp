@@ -6,6 +6,12 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
 keywords = ["mcp", "lmms", "daw", "music-production", "ai-agents", "audio"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio",
+]
 dependencies = ["mcp>=2.0.0"]
 
 [project.scripts]
